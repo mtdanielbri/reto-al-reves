@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14161c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Reto al revés</title>
+<style>
+  :root { --bg:#14161c; --card:#1f222b; --line:#2c303b; --txt:#f1f2f6; --mut:#9ba1ae; --a:#ff5a5f; --b:#3ec1ff; --ok:#4cd88a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,Roboto,sans-serif; }
+  body { padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px); overscroll-behavior:none; user-select:none; -webkit-user-select:none; }
+  main { max-width:480px; margin:0 auto; }
+  h1 { font-size:1.7rem; margin:0 0 4px; }
+  .sub { color:var(--mut); margin:0 0 16px; font-size:.95rem; line-height:1.4; }
+  .card { background:var(--card); border-radius:20px; padding:18px 16px; margin-bottom:14px; transition:opacity .2s; }
+  .card.off { opacity:.4; pointer-events:none; }
+  .card h2 { margin:0 0 6px; font-size:1.1rem; display:flex; align-items:center; gap:10px; }
+  .n { width:30px; height:30px; flex:none; border-radius:50%; display:grid; place-items:center; font-weight:800; color:#111; }
+  .card p { color:var(--mut); margin:0 0 14px; font-size:.92rem; line-height:1.4; }
+  button, .file { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:58px; border:0; border-radius:16px; font-size:1.05rem; font-weight:700; color:#111; background:#e7e9ef; cursor:pointer; touch-action:manipulation; }
+  button:active { transform:scale(.98); }
+  button:disabled { opacity:.3; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .gap { margin-top:10px; }
+  .rec { background:var(--a); color:#fff; min-height:72px; font-size:1.15rem; }
+  .rec.on { background:#fff; color:var(--a); box-shadow:0 0 0 4px var(--a) inset; }
+  .play { background:var(--b); }
+  .res { background:var(--ok); min-height:72px; font-size:1.15rem; }
+  .ghost { background:transparent; color:var(--mut); border:1px solid var(--line); }
+  .dot { width:12px; height:12px; border-radius:50%; background:currentColor; }
+  .rec.on .dot { animation:blink 1s infinite; }
+  @keyframes blink { 50% { opacity:.2; } }
+  .meter { height:8px; border-radius:4px; background:var(--line); overflow:hidden; margin-top:10px; display:none; }
+  .meter i { display:block; height:100%; width:0; background:var(--a); transition:width .05s; }
+  .st { font-size:.85rem; color:var(--mut); margin-top:10px; min-height:1.2em; }
+  .err { color:#ff9a9a; }
+  .chips { display:flex; gap:8px; margin-top:12px; }
+  .chip { flex:1; min-height:44px; border-radius:12px; font-size:.9rem; background:transparent; color:var(--mut); border:1px solid var(--line); }
+  .chip.sel { background:var(--b); color:#111; border-color:var(--b); }
+  #permCard .ok { color:var(--ok); font-weight:700; }
+  .file input { display:none; }
+  .hide { display:none !important; }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Reto al revés</h1>
+  <p class="sub">Uno graba una frase. El otro la escucha al revés, la imita tal cual suena y, al darle la vuelta, debería salir la frase original.</p>
+
+  <section class="card" id="permCard">
+    <h2>Micrófono</h2>
+    <p id="permTxt">Pulsa el botón y acepta el permiso del micrófono cuando el navegador lo pida.</p>
+    <button id="perm" class="play">Dar permiso al micrófono</button>
+    <label class="file ghost gap hide" id="fbWrap">Grabar con la app de grabadora<input type="file" accept="audio/*" capture id="fbInput"></label>
+  </section>
+
+  <section class="card off" id="c1">
+    <h2><span class="n" style="background:var(--a)">1</span>Jugador A</h2>
+    <p>Graba una palabra o frase corta sin que el otro la oiga.</p>
+    <button id="recA" class="rec"><span class="dot"></span><span>Grabar</span></button>
+    <div class="meter" id="mA"><i></i></div>
+    <button id="playA" class="ghost gap" disabled>Oír original</button>
+    <div class="st" id="stA"></div>
+  </section>
+
+  <section class="card off" id="c2">
+    <h2><span class="n" style="background:var(--b)">2</span>Jugador B</h2>
+    <p>Escucha la frase al revés las veces que quieras e imita exactamente lo que oyes.</p>
+    <div class="grid">
+      <button id="playArev" class="play">Oír al revés</button>
+      <button id="stop" class="ghost">Parar</button>
+    </div>
+    <div class="chips">
+      <button class="chip sel" data-r="1">Normal</button>
+      <button class="chip" data-r="0.75">Lento</button>
+      <button class="chip" id="loopBtn">Bucle</button>
+    </div>
+    <button id="recB" class="rec gap"><span class="dot"></span><span>Grabar imitación</span></button>
+    <div class="meter" id="mB"><i></i></div>
+    <div class="st" id="stB"></div>
+  </section>
+
+  <section class="card off" id="c3">
+    <h2><span class="n" style="background:var(--ok)">3</span>Resultado</h2>
+    <p>La imitación, dada la vuelta. Compárala con el original.</p>
+    <button id="playBrev" class="res">Oír resultado</button>
+    <div class="grid gap">
+      <button id="playA2" class="ghost">Original</button>
+      <button id="playB" class="ghost">Imitación tal cual</button>
+    </div>
+  </section>
+
+  <button id="reset" class="ghost">Nueva ronda</button>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+let ctx = null, stream = null, recorder = null, chunks = [], recTarget = null, current = null;
+let rate = 1, loop = false, meterRaf = 0, analyser = null;
+const buf = { A:null, Arev:null, B:null, Brev:null };
+const AC = window.AudioContext || window.webkitAudioContext;
+
+function getCtx() {
+  if (!ctx) ctx = new AC();
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+
+function reverseBuffer(b) {
+  const out = getCtx().createBuffer(b.numberOfChannels, b.length, b.sampleRate);
+  for (let ch = 0; ch < b.numberOfChannels; ch++) {
+    const s = b.getChannelData(ch), d = out.getChannelData(ch);
+    for (let i = 0, n = s.length; i < n; i++) d[i] = s[n - 1 - i];
+  }
+  return out;
+}
+
+function stopPlayback() {
+  if (current) { try { current.onended = null; current.stop(); } catch (e) {} current = null; }
+}
+
+function play(b, opts = {}) {
+  if (!b) return;
+  stopPlayback();
+  const c = getCtx(), s = c.createBufferSource();
+  s.buffer = b; s.loop = !!opts.loop; s.playbackRate.value = opts.rate || 1;
+  s.connect(c.destination);
+  s.onended = () => { if (current === s) current = null; };
+  s.start(); current = s;
+}
+
+/* Permiso */
+const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+
+function unlock() {
+  $('c1').classList.remove('off');
+  refresh();
+}
+
+async function askPermission() {
+  getCtx();
+  if (!canRecord) { showFallback('Este navegador no deja usar el micrófono aquí (la página necesita abrirse por https).'); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
+    $('permTxt').innerHTML = '<span class="ok">Micrófono listo.</span> Ya podéis jugar.';
+    $('perm').classList.add('hide');
+    unlock();
+  } catch (e) {
+    const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    showFallback(denied
+      ? 'Permiso denegado. Actívalo en los ajustes del navegador (icono junto a la dirección > Permisos > Micrófono) y vuelve a pulsar.'
+      : 'No se encontró micrófono.');
+  }
+}
+
+let fbTarget = 'A';
+function showFallback(msg) {
+  $('permTxt').innerHTML = '<span class="err">' + msg + '</span> Mientras tanto puedes grabar con la grabadora del móvil.';
+  $('fbWrap').classList.remove('hide');
+  unlock();
+}
+
+$('perm').onclick = askPermission;
+
+$('fbInput').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  await loadBlob(f, fbTarget, fbTarget === 'A' ? $('stA') : $('stB'));
+};
+
+/* Grabación */
+function meter(el, on) {
+  cancelAnimationFrame(meterRaf);
+  el.style.display = on ? 'block' : 'none';
+  if (!on || !stream) return;
+  const c = getCtx();
+  if (!analyser) { analyser = c.createAnalyser(); analyser.fftSize = 512; c.createMediaStreamSource(stream).connect(analyser); }
+  const data = new Uint8Array(analyser.fftSize), bar = el.firstElementChild;
+  const tick = () => {
+    analyser.getByteTimeDomainData(data);
+    let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v - 128));
+    bar.style.width = Math.min(100, peak / 128 * 180) + '%';
+    meterRaf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+async function loadBlob(blob, target, st) {
+  try {
+    const decoded = await getCtx().decodeAudioData(await blob.arrayBuffer());
+    buf[target] = decoded;
+    buf[target + 'rev'] = reverseBuffer(decoded);
+    st.textContent = 'Grabado (' + decoded.duration.toFixed(1) + ' s).';
+    if (target === 'A') { buf.B = buf.Brev = null; $('stB').textContent = ''; fbTarget = 'B'; }
+    refresh();
+  } catch (e) {
+    st.innerHTML = '<span class="err">No se pudo leer el audio. Prueba otra vez.</span>';
+  }
+}
+
+function setRecBtn(btn, on, label) {
+  btn.classList.toggle('on', on);
+  btn.lastElementChild.textContent = label;
+}
+
+function toggleRec(target) {
+  const btn = $('rec' + target), st = $('st' + target), m = $('m' + target);
+  if (!stream) { fbTarget = target; $('fbInput').click(); return; }
+  if (recorder && recorder.state === 'recording') {
+    if (recTarget === target) recorder.stop();
+    return;
+  }
+  stopPlayback();
+  chunks = []; recTarget = target;
+  try { recorder = new MediaRecorder(stream); } catch (e) { st.innerHTML = '<span class="err">No se pudo grabar.</span>'; return; }
+  const t0 = Date.now(); let timer;
+  recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  recorder.onstop = () => {
+    clearInterval(timer); meter(m, false);
+    setRecBtn(btn, false, target === 'A' ? 'Volver a grabar' : 'Volver a grabar imitación');
+    loadBlob(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }), target, st);
+  };
+  recorder.start();
+  setRecBtn(btn, true, 'Parar (0,0 s)');
+  timer = setInterval(() => {
+    const s = ((Date.now() - t0) / 1000).toFixed(1).replace('.', ',');
+    btn.lastElementChild.textContent = 'Parar (' + s + ' s)';
+    if (Date.now() - t0 > 20000) recorder.stop();
+  }, 100);
+  meter(m, true);
+  st.textContent = 'Grabando... pulsa otra vez para parar.';
+  if (navigator.vibrate) navigator.vibrate(30);
+}
+
+function refresh() {
+  $('playA').disabled = !buf.A;
+  $('c2').classList.toggle('off', !buf.A);
+  $('c3').classList.toggle('off', !buf.B);
+}
+
+$('recA').onclick = () => toggleRec('A');
+$('recB').onclick = () => toggleRec('B');
+$('playA').onclick = () => play(buf.A);
+$('playArev').onclick = () => play(buf.Arev, { loop, rate });
+$('stop').onclick = stopPlayback;
+$('playBrev').onclick = () => play(buf.Brev);
+$('playA2').onclick = () => play(buf.A);
+$('playB').onclick = () => play(buf.B);
+
+document.querySelectorAll('.chip[data-r]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.chip[data-r]').forEach(x => x.classList.remove('sel'));
+  b.classList.add('sel'); rate = +b.dataset.r;
+  if (current) current.playbackRate.value = rate;
+});
+$('loopBtn').onclick = () => {
+  loop = !loop; $('loopBtn').classList.toggle('sel', loop);
+  if (current) current.loop = loop;
+};
+
+$('reset').onclick = () => {
+  stopPlayback();
+  if (recorder && recorder.state === 'recording') recorder.stop();
+  for (const k in buf) buf[k] = null;
+  setRecBtn($('recA'), false, 'Grabar');
+  setRecBtn($('recB'), false, 'Grabar imitación');
+  $('stA').textContent = $('stB').textContent = '';
+  fbTarget = 'A';
+  refresh();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+/* Si el permiso ya estaba concedido, se activa solo */
+if (canRecord && navigator.permissions && navigator.permissions.query) {
+  navigator.permissions.query({ name: 'microphone' }).then(p => { if (p.state === 'granted') askPermission(); }).catch(() => {});
+}
+}
+</script>
+</body>
+</html>
