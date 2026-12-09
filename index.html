@@ -3,94 +3,126 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#14161c">
+<meta name="theme-color" content="#0f1117">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Reto al revés</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#14161c; --card:#1f222b; --line:#2c303b; --txt:#f1f2f6; --mut:#9ba1ae; --a:#ff5a5f; --b:#3ec1ff; --ok:#4cd88a; }
+  :root { --bg:#0f1117; --card:#1a1d27; --line:#2b2f3d; --txt:#f3f4f8; --mut:#9aa0b0; --a:#ff5a6e; --b:#33c6ff; --ok:#3ee08f; --y:#ffd23f; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,Roboto,sans-serif; }
-  body { padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px); overscroll-behavior:none; user-select:none; -webkit-user-select:none; }
+  html,body { margin:0; color:var(--txt); font-family:Nunito,system-ui,sans-serif; }
+  body {
+    min-height:100vh; padding:calc(env(safe-area-inset-top) + 16px) 14px calc(env(safe-area-inset-bottom) + 28px);
+    background:
+      radial-gradient(60vmax 40vmax at 0% 0%, rgba(255,90,110,.22), transparent 60%),
+      radial-gradient(60vmax 40vmax at 100% 30%, rgba(51,198,255,.18), transparent 60%),
+      radial-gradient(50vmax 40vmax at 30% 100%, rgba(62,224,143,.15), transparent 60%),
+      var(--bg);
+    background-attachment:fixed; overscroll-behavior:none; user-select:none; -webkit-user-select:none;
+  }
   main { max-width:480px; margin:0 auto; }
-  h1 { font-size:1.7rem; margin:0 0 4px; }
-  .sub { color:var(--mut); margin:0 0 16px; font-size:.95rem; line-height:1.4; }
-  .card { background:var(--card); border-radius:20px; padding:18px 16px; margin-bottom:14px; transition:opacity .2s; }
-  .card.off { opacity:.4; pointer-events:none; }
-  .card h2 { margin:0 0 6px; font-size:1.1rem; display:flex; align-items:center; gap:10px; }
-  .n { width:30px; height:30px; flex:none; border-radius:50%; display:grid; place-items:center; font-weight:800; color:#111; }
-  .card p { color:var(--mut); margin:0 0 14px; font-size:.92rem; line-height:1.4; }
-  button, .file { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:58px; border:0; border-radius:16px; font-size:1.05rem; font-weight:700; color:#111; background:#e7e9ef; cursor:pointer; touch-action:manipulation; }
-  button:active { transform:scale(.98); }
+  header { text-align:center; margin:4px 0 18px; }
+  h1 { font-family:'Baloo 2',system-ui,sans-serif; font-weight:800; font-size:2.6rem; line-height:1; margin:0; letter-spacing:-.5px; }
+  h1 .flip { display:inline-block; transform:scaleX(-1); color:var(--y); }
+  .sub { color:var(--mut); margin:8px auto 0; font-size:.95rem; line-height:1.4; max-width:34ch; }
+
+  .card { position:relative; background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,0)) , var(--card); border:1px solid var(--line); border-radius:24px; padding:18px 16px; margin-bottom:14px; transition:opacity .3s, transform .3s, border-color .3s; }
+  .card.off { opacity:.35; pointer-events:none; transform:scale(.98); }
+  .card.live { border-color:var(--c); box-shadow:0 0 0 1px var(--c), 0 10px 40px -10px var(--c); }
+  .card h2 { margin:0 0 4px; font-family:'Baloo 2',system-ui,sans-serif; font-size:1.3rem; display:flex; align-items:center; gap:10px; }
+  .n { width:32px; height:32px; flex:none; border-radius:50%; display:grid; place-items:center; font-weight:800; color:#111; background:var(--c); }
+  .card p { color:var(--mut); margin:0 0 12px; font-size:.92rem; line-height:1.4; }
+
+  .wave { position:relative; height:92px; border-radius:16px; background:rgba(0,0,0,.28); margin-bottom:12px; overflow:hidden; }
+  .wave canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .wt { position:absolute; right:10px; bottom:6px; font-size:.75rem; font-weight:800; color:var(--mut); font-variant-numeric:tabular-nums; }
+  .wl { position:absolute; left:10px; top:6px; font-size:.72rem; font-weight:800; color:var(--mut); }
+
+  button, .file { position:relative; display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:58px; border:0; border-radius:18px; font:800 1.05rem Nunito,system-ui,sans-serif; color:#111; background:#e9ebf1; cursor:pointer; touch-action:manipulation; transition:transform .1s, box-shadow .2s, background .2s; }
+  button:active { transform:scale(.96); }
   button:disabled { opacity:.3; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .gap { margin-top:10px; }
-  .rec { background:var(--a); color:#fff; min-height:72px; font-size:1.15rem; }
-  .rec.on { background:#fff; color:var(--a); box-shadow:0 0 0 4px var(--a) inset; }
-  .play { background:var(--b); }
-  .res { background:var(--ok); min-height:72px; font-size:1.15rem; }
-  .ghost { background:transparent; color:var(--mut); border:1px solid var(--line); }
+  .rec { background:var(--a); color:#fff; min-height:72px; font-size:1.15rem; box-shadow:0 8px 24px -8px var(--a); }
+  .rec.on { background:#fff; color:var(--a); box-shadow:0 0 0 4px var(--a) inset, 0 0 30px var(--a); animation:glow 1.2s infinite; }
+  @keyframes glow { 50% { box-shadow:0 0 0 4px var(--a) inset, 0 0 8px var(--a); } }
+  .play { background:var(--b); box-shadow:0 8px 24px -8px var(--b); }
+  .res { background:var(--ok); min-height:72px; font-size:1.15rem; box-shadow:0 8px 24px -8px var(--ok); }
+  .ghost { background:rgba(255,255,255,.06); color:var(--txt); border:1px solid var(--line); }
+  button.playing { transform:scale(1.02); filter:brightness(1.08); }
+  button.ghost.playing { background:var(--y); color:#111; border-color:var(--y); }
+
   .dot { width:12px; height:12px; border-radius:50%; background:currentColor; }
-  .rec.on .dot { animation:blink 1s infinite; }
-  @keyframes blink { 50% { opacity:.2; } }
-  .meter { height:8px; border-radius:4px; background:var(--line); overflow:hidden; margin-top:10px; display:none; }
-  .meter i { display:block; height:100%; width:0; background:var(--a); transition:width .05s; }
-  .st { font-size:.85rem; color:var(--mut); margin-top:10px; min-height:1.2em; }
-  .err { color:#ff9a9a; }
-  .chips { display:flex; gap:8px; margin-top:12px; }
-  .chip { flex:1; min-height:44px; border-radius:12px; font-size:.9rem; background:transparent; color:var(--mut); border:1px solid var(--line); }
+  .rec.on .dot { animation:blink .8s infinite; }
+  @keyframes blink { 50% { opacity:.15; } }
+  .ico { width:0; height:0; border-left:12px solid currentColor; border-top:8px solid transparent; border-bottom:8px solid transparent; }
+  .ico.rev { border-left:0; border-right:12px solid currentColor; }
+  .eq { display:none; gap:3px; align-items:flex-end; height:18px; }
+  .eq i { width:4px; border-radius:2px; background:currentColor; animation:eq .6s ease-in-out infinite; }
+  .eq i:nth-child(2) { animation-delay:-.2s; } .eq i:nth-child(3) { animation-delay:-.4s; } .eq i:nth-child(4) { animation-delay:-.1s; }
+  @keyframes eq { 0%,100% { height:4px; } 50% { height:18px; } }
+  .playing .eq { display:flex; } .playing .ico { display:none; }
+
+  .st { font-size:.85rem; color:var(--mut); margin-top:10px; min-height:1.2em; text-align:center; }
+  .err { color:#ff9aa5; }
+  .chips { display:flex; gap:8px; margin-top:10px; }
+  .chip { flex:1; min-height:44px; border-radius:14px; font-size:.9rem; background:transparent; color:var(--mut); border:1px solid var(--line); box-shadow:none; }
   .chip.sel { background:var(--b); color:#111; border-color:var(--b); }
-  #permCard .ok { color:var(--ok); font-weight:700; }
+  #permCard { text-align:center; }
+  #permCard .ok { color:var(--ok); font-weight:800; }
   .file input { display:none; }
   .hide { display:none !important; }
-  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .pop { animation:pop .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { 0% { transform:scale(.9); } 100% { transform:scale(1); } }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <h1>Reto al revés</h1>
-  <p class="sub">Uno graba una frase. El otro la escucha al revés, la imita tal cual suena y, al darle la vuelta, debería salir la frase original.</p>
+  <header>
+    <h1>Reto al <span class="flip">revés</span></h1>
+    <p class="sub">Uno graba una frase, el otro la imita al revés... y al darle la vuelta, ¿suena igual?</p>
+  </header>
 
-  <section class="card" id="permCard">
-    <h2>Micrófono</h2>
-    <p id="permTxt">Pulsa el botón y acepta el permiso del micrófono cuando el navegador lo pida.</p>
+  <section class="card" id="permCard" style="--c:var(--b)">
+    <p id="permTxt">Pulsa el botón y acepta el permiso del micrófono.</p>
     <button id="perm" class="play">Dar permiso al micrófono</button>
-    <label class="file ghost gap hide" id="fbWrap">Grabar con la app de grabadora<input type="file" accept="audio/*" capture id="fbInput"></label>
+    <label class="file ghost gap hide" id="fbWrap">Grabar con la grabadora del móvil<input type="file" accept="audio/*" capture id="fbInput"></label>
   </section>
 
-  <section class="card off" id="c1">
-    <h2><span class="n" style="background:var(--a)">1</span>Jugador A</h2>
+  <section class="card off" id="c1" style="--c:var(--a)">
+    <h2><span class="n">1</span>Jugador A</h2>
     <p>Graba una palabra o frase corta sin que el otro la oiga.</p>
+    <div class="wave"><canvas id="wv1"></canvas><span class="wl" id="wl1">Original</span><span class="wt" id="wt1"></span></div>
     <button id="recA" class="rec"><span class="dot"></span><span>Grabar</span></button>
-    <div class="meter" id="mA"><i></i></div>
-    <button id="playA" class="ghost gap" disabled>Oír original</button>
+    <button id="playA" class="ghost gap" disabled><span class="ico"></span><span class="eq"><i></i><i></i><i></i><i></i></span><span>Oír original</span></button>
     <div class="st" id="stA"></div>
   </section>
 
-  <section class="card off" id="c2">
-    <h2><span class="n" style="background:var(--b)">2</span>Jugador B</h2>
-    <p>Escucha la frase al revés las veces que quieras e imita exactamente lo que oyes.</p>
-    <div class="grid">
-      <button id="playArev" class="play">Oír al revés</button>
-      <button id="stop" class="ghost">Parar</button>
-    </div>
+  <section class="card off" id="c2" style="--c:var(--b)">
+    <h2><span class="n">2</span>Jugador B</h2>
+    <p>Escucha la frase al revés y repite exactamente lo que oyes.</p>
+    <div class="wave"><canvas id="wv2"></canvas><span class="wl" id="wl2">Al revés</span><span class="wt" id="wt2"></span></div>
+    <button id="playArev" class="play"><span class="ico rev"></span><span class="eq"><i></i><i></i><i></i><i></i></span><span>Oír al revés</span></button>
     <div class="chips">
       <button class="chip sel" data-r="1">Normal</button>
       <button class="chip" data-r="0.75">Lento</button>
       <button class="chip" id="loopBtn">Bucle</button>
     </div>
     <button id="recB" class="rec gap"><span class="dot"></span><span>Grabar imitación</span></button>
-    <div class="meter" id="mB"><i></i></div>
     <div class="st" id="stB"></div>
   </section>
 
-  <section class="card off" id="c3">
-    <h2><span class="n" style="background:var(--ok)">3</span>Resultado</h2>
-    <p>La imitación, dada la vuelta. Compárala con el original.</p>
-    <button id="playBrev" class="res">Oír resultado</button>
+  <section class="card off" id="c3" style="--c:var(--ok)">
+    <h2><span class="n">3</span>Resultado</h2>
+    <p>La imitación dada la vuelta. Debajo, en gris, la forma del original para comparar.</p>
+    <div class="wave"><canvas id="wv3"></canvas><span class="wl" id="wl3">Resultado</span><span class="wt" id="wt3"></span></div>
+    <button id="playBrev" class="res"><span class="ico"></span><span class="eq"><i></i><i></i><i></i><i></i></span><span>Oír resultado</span></button>
     <div class="grid gap">
-      <button id="playA2" class="ghost">Original</button>
-      <button id="playB" class="ghost">Imitación tal cual</button>
+      <button id="playA2" class="ghost"><span class="ico"></span><span class="eq"><i></i><i></i><i></i><i></i></span><span>Original</span></button>
+      <button id="playB" class="ghost"><span class="ico"></span><span class="eq"><i></i><i></i><i></i><i></i></span><span>Imitación</span></button>
     </div>
   </section>
 
@@ -100,11 +132,102 @@
 <script>
 {
 const $ = id => document.getElementById(id);
-let ctx = null, stream = null, recorder = null, chunks = [], recTarget = null, current = null;
-let rate = 1, loop = false, meterRaf = 0, analyser = null;
-const buf = { A:null, Arev:null, B:null, Brev:null };
 const AC = window.AudioContext || window.webkitAudioContext;
+const BARS = 56;
+const COL = { a:'#ff5a6e', b:'#33c6ff', ok:'#3ee08f', y:'#ffd23f' };
+let ctx = null, stream = null, recorder = null, chunks = [], recTarget = null, analyser = null;
+let rate = 1, loop = false, raf = 0, now = null;
+const buf = { A:null, Arev:null, B:null, Brev:null };
+const peaks = {};
 
+/* ---------- Ondas ---------- */
+const W = {
+  1: { cv:$('wv1'), t:$('wt1'), l:$('wl1') },
+  2: { cv:$('wv2'), t:$('wt2'), l:$('wl2') },
+  3: { cv:$('wv3'), t:$('wt3'), l:$('wl3') },
+};
+// contenido mostrado en cada panel: {key, color, ghost, label}
+const view = { 1:null, 2:null, 3:null };
+const live = { slot:0, levels:[] };
+
+function calcPeaks(b) {
+  const d = b.getChannelData(0), step = Math.floor(d.length / BARS) || 1, out = [];
+  let max = 0;
+  for (let i = 0; i < BARS; i++) {
+    let p = 0;
+    for (let j = i * step, e = Math.min(d.length, j + step); j < e; j++) { const v = Math.abs(d[j]); if (v > p) p = v; }
+    out.push(p); if (p > max) max = p;
+  }
+  return out.map(v => max ? Math.pow(v / max, .8) : 0);
+}
+
+function fmt(s) { return s.toFixed(1).replace('.', ','); }
+
+function bar(g, x, y, w, h, r) {
+  if (g.roundRect) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); } else g.fillRect(x, y, w, h);
+}
+
+function draw(slot, progress = -1) {
+  const { cv } = W[slot], dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w) return;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const bw = w / BARS, mid = h / 2, maxH = h - 22;
+
+  // Grabación en directo
+  if (live.slot === slot) {
+    const lv = live.levels, n = lv.length;
+    g.fillStyle = COL.a; g.shadowColor = COL.a; g.shadowBlur = 8;
+    for (let i = 0; i < n; i++) {
+      const bh = Math.max(4, lv[i] * maxH), x = w - (n - i) * bw + bw * .2;
+      bar(g, x, mid - bh / 2, bw * .6, bh, bw * .3);
+    }
+    g.shadowBlur = 0;
+    return;
+  }
+
+  const v = view[slot];
+  if (!v) {
+    g.fillStyle = 'rgba(255,255,255,.12)';
+    for (let i = 0; i < BARS; i++) bar(g, i * bw + bw * .35, mid - 2, bw * .3, 4, 2);
+    return;
+  }
+  if (v.ghost && peaks[v.ghost]) {
+    g.fillStyle = 'rgba(255,255,255,.10)';
+    peaks[v.ghost].forEach((p, i) => { const bh = Math.max(4, p * maxH); bar(g, i * bw + bw * .1, mid - bh / 2, bw * .8, bh, bw * .4); });
+  }
+  const pk = peaks[v.key] || [];
+  pk.forEach((p, i) => {
+    const bh = Math.max(4, p * maxH), x = i * bw + bw * .22;
+    const done = progress < 0 || (i + .5) / BARS <= progress;
+    g.fillStyle = progress < 0 ? v.color : (done ? v.color : 'rgba(255,255,255,.25)');
+    g.shadowColor = v.color; g.shadowBlur = progress >= 0 && done ? 10 : 0;
+    bar(g, x, mid - bh / 2, bw * .56, bh, bw * .28);
+  });
+  g.shadowBlur = 0;
+  if (progress >= 0) {
+    const x = progress * w;
+    g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 12;
+    g.fillRect(x - 1, 6, 2, h - 12);
+    g.beginPath(); g.arc(x, 8, 4, 0, Math.PI * 2); g.fill();
+    g.shadowBlur = 0;
+  }
+}
+
+function setView(slot, key, color, label, ghost) {
+  view[slot] = key ? { key, color, ghost } : null;
+  W[slot].l.textContent = label;
+  W[slot].t.textContent = key && buf[key] ? fmt(buf[key].duration) + ' s' : '';
+  draw(slot);
+}
+
+function drawAll() { draw(1); draw(2); draw(3); }
+new ResizeObserver(drawAll).observe(document.body);
+
+/* ---------- Audio ---------- */
 function getCtx() {
   if (!ctx) ctx = new AC();
   if (ctx.state === 'suspended') ctx.resume();
@@ -121,35 +244,64 @@ function reverseBuffer(b) {
 }
 
 function stopPlayback() {
-  if (current) { try { current.onended = null; current.stop(); } catch (e) {} current = null; }
+  cancelAnimationFrame(raf);
+  if (now) {
+    try { now.src.onended = null; now.src.stop(); } catch (e) {}
+    now.btn.classList.remove('playing');
+    $(now.card).classList.remove('live');
+    const s = now.slot; now = null;
+    draw(s);
+    if (view[s] && buf[view[s].key]) W[s].t.textContent = fmt(buf[view[s].key].duration) + ' s';
+  }
 }
 
-function play(b, opts = {}) {
+function play(key, slot, btn, card, opts = {}) {
+  const b = buf[key];
   if (!b) return;
+  if (now && now.btn === btn) { stopPlayback(); return; }
   stopPlayback();
-  const c = getCtx(), s = c.createBufferSource();
-  s.buffer = b; s.loop = !!opts.loop; s.playbackRate.value = opts.rate || 1;
-  s.connect(c.destination);
-  s.onended = () => { if (current === s) current = null; };
-  s.start(); current = s;
+  const c = getCtx(), src = c.createBufferSource();
+  const r = opts.rate || 1;
+  src.buffer = b; src.loop = !!opts.loop; src.playbackRate.value = r;
+  src.connect(c.destination);
+  src.onended = () => { if (now && now.src === src) stopPlayback(); };
+  src.start();
+  now = { src, slot, btn, card, start: c.currentTime, rate: r, dur: b.duration, offset: 0 };
+  btn.classList.add('playing');
+  $(card).classList.add('live');
+  if (navigator.vibrate) navigator.vibrate(15);
+  const tick = () => {
+    if (!now) return;
+    const el = (c.currentTime - now.start) * now.rate + now.offset;
+    const pos = now.src.loop ? el % now.dur : Math.min(el, now.dur);
+    draw(slot, pos / now.dur);
+    W[slot].t.textContent = fmt(pos) + ' / ' + fmt(now.dur) + ' s';
+    raf = requestAnimationFrame(tick);
+  };
+  tick();
 }
 
-/* Permiso */
+function changeRate(r) {
+  if (!now) return;
+  const c = getCtx();
+  now.offset += (c.currentTime - now.start) * now.rate;
+  now.start = c.currentTime; now.rate = r;
+  now.src.playbackRate.value = r;
+}
+
+/* ---------- Permiso ---------- */
 const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 
-function unlock() {
-  $('c1').classList.remove('off');
-  refresh();
-}
+function unlock() { $('c1').classList.remove('off'); refresh(); }
 
 async function askPermission() {
   getCtx();
-  if (!canRecord) { showFallback('Este navegador no deja usar el micrófono aquí (la página necesita abrirse por https).'); return; }
+  if (!canRecord) { showFallback('Este navegador no deja usar el micrófono aquí.'); return; }
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
-    $('permTxt').innerHTML = '<span class="ok">Micrófono listo.</span> Ya podéis jugar.';
-    $('perm').classList.add('hide');
+    $('permCard').classList.add('hide');
     unlock();
+    $('c1').classList.add('pop');
   } catch (e) {
     const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
     showFallback(denied
@@ -160,80 +312,90 @@ async function askPermission() {
 
 let fbTarget = 'A';
 function showFallback(msg) {
-  $('permTxt').innerHTML = '<span class="err">' + msg + '</span> Mientras tanto puedes grabar con la grabadora del móvil.';
+  $('permTxt').innerHTML = '<span class="err">' + msg + '</span> Mientras tanto puedes usar la grabadora del móvil.';
   $('fbWrap').classList.remove('hide');
   unlock();
 }
 
 $('perm').onclick = askPermission;
-
 $('fbInput').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
-  await loadBlob(f, fbTarget, fbTarget === 'A' ? $('stA') : $('stB'));
+  if (f) await loadBlob(f, fbTarget, fbTarget === 'A' ? $('stA') : $('stB'));
 };
 
-/* Grabación */
-function meter(el, on) {
-  cancelAnimationFrame(meterRaf);
-  el.style.display = on ? 'block' : 'none';
-  if (!on || !stream) return;
+/* ---------- Grabación ---------- */
+function startLive(slot) {
+  live.slot = slot; live.levels = [];
   const c = getCtx();
-  if (!analyser) { analyser = c.createAnalyser(); analyser.fftSize = 512; c.createMediaStreamSource(stream).connect(analyser); }
-  const data = new Uint8Array(analyser.fftSize), bar = el.firstElementChild;
-  const tick = () => {
+  if (!analyser) { analyser = c.createAnalyser(); analyser.fftSize = 1024; c.createMediaStreamSource(stream).connect(analyser); }
+  const data = new Uint8Array(analyser.fftSize);
+  let last = 0;
+  const tick = t => {
+    if (live.slot !== slot) return;
     analyser.getByteTimeDomainData(data);
-    let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v - 128));
-    bar.style.width = Math.min(100, peak / 128 * 180) + '%';
-    meterRaf = requestAnimationFrame(tick);
+    let pk = 0; for (const v of data) pk = Math.max(pk, Math.abs(v - 128));
+    if (t - last > 45) { live.levels.push(Math.min(1, pk / 128 * 2.2)); if (live.levels.length > BARS) live.levels.shift(); last = t; }
+    draw(slot);
+    requestAnimationFrame(tick);
   };
-  tick();
+  requestAnimationFrame(tick);
 }
+function stopLive() { const s = live.slot; live.slot = 0; if (s) draw(s); }
 
 async function loadBlob(blob, target, st) {
   try {
     const decoded = await getCtx().decodeAudioData(await blob.arrayBuffer());
     buf[target] = decoded;
     buf[target + 'rev'] = reverseBuffer(decoded);
-    st.textContent = 'Grabado (' + decoded.duration.toFixed(1) + ' s).';
-    if (target === 'A') { buf.B = buf.Brev = null; $('stB').textContent = ''; fbTarget = 'B'; }
+    peaks[target] = calcPeaks(decoded);
+    peaks[target + 'rev'] = peaks[target].slice().reverse();
+    st.textContent = '';
+    if (target === 'A') {
+      buf.B = buf.Brev = null; $('stB').textContent = ''; fbTarget = 'B';
+      setView(1, 'A', COL.a, 'Original');
+      setView(2, 'Arev', COL.b, 'Al revés');
+      setView(3, null, null, 'Resultado');
+      $('c2').classList.add('pop');
+    } else {
+      setView(2, 'Arev', COL.b, 'Al revés');
+      setView(3, 'Brev', COL.ok, 'Resultado', 'A');
+      $('c3').classList.add('pop');
+      setTimeout(() => $('c3').scrollIntoView({ behavior:'smooth', block:'center' }), 150);
+    }
     refresh();
   } catch (e) {
     st.innerHTML = '<span class="err">No se pudo leer el audio. Prueba otra vez.</span>';
   }
 }
 
-function setRecBtn(btn, on, label) {
-  btn.classList.toggle('on', on);
-  btn.lastElementChild.textContent = label;
-}
+function setRecBtn(btn, on, label) { btn.classList.toggle('on', on); btn.lastElementChild.textContent = label; }
 
 function toggleRec(target) {
-  const btn = $('rec' + target), st = $('st' + target), m = $('m' + target);
+  const btn = $('rec' + target), st = $('st' + target), slot = target === 'A' ? 1 : 2;
   if (!stream) { fbTarget = target; $('fbInput').click(); return; }
-  if (recorder && recorder.state === 'recording') {
-    if (recTarget === target) recorder.stop();
-    return;
-  }
+  if (recorder && recorder.state === 'recording') { if (recTarget === target) recorder.stop(); return; }
   stopPlayback();
   chunks = []; recTarget = target;
   try { recorder = new MediaRecorder(stream); } catch (e) { st.innerHTML = '<span class="err">No se pudo grabar.</span>'; return; }
   const t0 = Date.now(); let timer;
   recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   recorder.onstop = () => {
-    clearInterval(timer); meter(m, false);
+    clearInterval(timer); stopLive();
+    $('c' + slot).classList.remove('live');
     setRecBtn(btn, false, target === 'A' ? 'Volver a grabar' : 'Volver a grabar imitación');
     loadBlob(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }), target, st);
   };
   recorder.start();
-  setRecBtn(btn, true, 'Parar (0,0 s)');
+  $('c' + slot).classList.add('live');
+  W[slot].l.textContent = 'Grabando';
+  setRecBtn(btn, true, 'Parar');
   timer = setInterval(() => {
-    const s = ((Date.now() - t0) / 1000).toFixed(1).replace('.', ',');
-    btn.lastElementChild.textContent = 'Parar (' + s + ' s)';
-    if (Date.now() - t0 > 20000) recorder.stop();
+    const s = (Date.now() - t0) / 1000;
+    W[slot].t.textContent = fmt(s) + ' s';
+    if (s > 20) recorder.stop();
   }, 100);
-  meter(m, true);
-  st.textContent = 'Grabando... pulsa otra vez para parar.';
+  startLive(slot);
+  st.textContent = 'Pulsa otra vez para parar.';
   if (navigator.vibrate) navigator.vibrate(30);
 }
 
@@ -243,23 +405,23 @@ function refresh() {
   $('c3').classList.toggle('off', !buf.B);
 }
 
+/* ---------- Botones ---------- */
 $('recA').onclick = () => toggleRec('A');
 $('recB').onclick = () => toggleRec('B');
-$('playA').onclick = () => play(buf.A);
-$('playArev').onclick = () => play(buf.Arev, { loop, rate });
-$('stop').onclick = stopPlayback;
-$('playBrev').onclick = () => play(buf.Brev);
-$('playA2').onclick = () => play(buf.A);
-$('playB').onclick = () => play(buf.B);
+$('playA').onclick = () => play('A', 1, $('playA'), 'c1');
+$('playArev').onclick = () => play('Arev', 2, $('playArev'), 'c2', { loop, rate });
+$('playBrev').onclick = () => { setView(3, 'Brev', COL.ok, 'Resultado', 'A'); play('Brev', 3, $('playBrev'), 'c3'); };
+$('playA2').onclick = () => { setView(3, 'A', COL.y, 'Original', 'Brev'); play('A', 3, $('playA2'), 'c3'); };
+$('playB').onclick = () => { setView(3, 'B', COL.y, 'Imitación tal cual'); play('B', 3, $('playB'), 'c3'); };
 
 document.querySelectorAll('.chip[data-r]').forEach(b => b.onclick = () => {
   document.querySelectorAll('.chip[data-r]').forEach(x => x.classList.remove('sel'));
   b.classList.add('sel'); rate = +b.dataset.r;
-  if (current) current.playbackRate.value = rate;
+  if (now && now.slot === 2) changeRate(rate);
 });
 $('loopBtn').onclick = () => {
   loop = !loop; $('loopBtn').classList.toggle('sel', loop);
-  if (current) current.loop = loop;
+  if (now && now.slot === 2) now.src.loop = loop;
 };
 
 $('reset').onclick = () => {
@@ -269,12 +431,15 @@ $('reset').onclick = () => {
   setRecBtn($('recA'), false, 'Grabar');
   setRecBtn($('recB'), false, 'Grabar imitación');
   $('stA').textContent = $('stB').textContent = '';
+  setView(1, null, null, 'Original'); setView(2, null, null, 'Al revés'); setView(3, null, null, 'Resultado');
   fbTarget = 'A';
   refresh();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
-/* Si el permiso ya estaba concedido, se activa solo */
+document.querySelectorAll('.card').forEach(c => c.addEventListener('animationend', () => c.classList.remove('pop')));
+drawAll();
+
 if (canRecord && navigator.permissions && navigator.permissions.query) {
   navigator.permissions.query({ name: 'microphone' }).then(p => { if (p.state === 'granted') askPermission(); }).catch(() => {});
 }
