@@ -175,7 +175,7 @@ function draw(slot, progress = -1) {
   const g = cv.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
-  const bw = w / BARS, mid = h / 2, maxH = h - 22;
+  const bw = w / BARS, mid = h / 2 + 4, maxH = h - 40;
 
   // Grabación en directo
   if (live.slot === slot) {
