@@ -74,6 +74,23 @@
   #permCard .ok { color:var(--ok); font-weight:800; }
   .file input { display:none; }
   .hide { display:none !important; }
+  .lockbtn { background:var(--y); color:#111; min-height:64px; box-shadow:0 8px 24px -8px var(--y); }
+  .pad { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }
+  .pad rect { fill:currentColor; }
+  .pad .hole { fill:#1a1d27; stroke:none; }
+  .pad .shackle { transition:transform .45s cubic-bezier(.3,1.6,.5,1); transform-origin:17px 11px; }
+  .pad.open .shackle { transform:translateY(-3px) rotate(28deg); }
+  .lockov { position:absolute; inset:0; border-radius:24px; display:none; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center; padding:20px; background:rgba(16,18,26,.78); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); z-index:2; }
+  .lockov strong { font-family:'Baloo 2',system-ui,sans-serif; font-size:1.35rem; }
+  .lockov span { color:var(--mut); font-size:.9rem; max-width:26ch; }
+  .pad.big { width:64px; height:64px; color:var(--y); filter:drop-shadow(0 0 16px rgba(255,210,63,.55)); stroke-width:2; }
+  #c1.locked .lockov { display:flex; animation:fadein .35s; }
+  #c1.locked { min-height:230px; }
+  #c1.unlocking .lockov { display:flex; animation:fadeout .6s .5s forwards; }
+  @keyframes fadein { from { opacity:0; } }
+  @keyframes fadeout { to { opacity:0; } }
+  .shake { animation:shake .45s; }
+  @keyframes shake { 20%,60% { transform:translateX(-6px); } 40%,80% { transform:translateX(6px); } }
   .pop { animation:pop .5s cubic-bezier(.2,1.6,.4,1); }
   @keyframes pop { 0% { transform:scale(.9); } 100% { transform:scale(1); } }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -98,7 +115,13 @@
     <div class="wave"><canvas id="wv1"></canvas><span class="wl" id="wl1">Original</span><span class="wt" id="wt1"></span></div>
     <button id="recA" class="rec"><span class="dot"></span><span>Grabar</span></button>
     <button id="playA" class="ghost gap" disabled><span class="ico"></span><span class="eq"><i></i><i></i><i></i><i></i></span><span>Oír original</span></button>
+    <button id="lockA" class="lockbtn gap hide"><svg class="pad" viewBox="0 0 24 24"><path class="shackle" d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4" y="11" width="16" height="11" rx="3"/></svg><span>Bloquear y pasar el móvil</span></button>
     <div class="st" id="stA"></div>
+    <div class="lockov" id="lockOv">
+      <svg class="pad big" id="bigPad" viewBox="0 0 24 24"><path class="shackle" d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4" y="11" width="16" height="11" rx="3"/><circle cx="12" cy="16.5" r="1.6" class="hole"/></svg>
+      <strong>Original bloqueado</strong>
+      <span>Se desbloquea cuando el jugador B grabe su imitación.</span>
+    </div>
   </section>
 
   <section class="card off" id="c2" style="--c:var(--b)">
@@ -136,7 +159,7 @@ const AC = window.AudioContext || window.webkitAudioContext;
 const BARS = 56;
 const COL = { a:'#ff5a6e', b:'#33c6ff', ok:'#3ee08f', y:'#ffd23f' };
 let ctx = null, stream = null, recorder = null, chunks = [], recTarget = null, analyser = null;
-let rate = 1, loop = false, raf = 0, now = null;
+let rate = 1, loop = false, raf = 0, now = null, locked = false;
 const buf = { A:null, Arev:null, B:null, Brev:null };
 const peaks = {};
 
@@ -355,10 +378,12 @@ async function loadBlob(blob, target, st) {
       setView(1, 'A', COL.a, 'Original');
       setView(2, 'Arev', COL.b, 'Al revés');
       setView(3, null, null, 'Resultado');
-      $('c2').classList.add('pop');
+      locked = false;
+      st.textContent = 'Escúchalo si quieres y bloquéalo antes de pasar el móvil.';
     } else {
       setView(2, 'Arev', COL.b, 'Al revés');
       setView(3, 'Brev', COL.ok, 'Resultado', 'A');
+      if (locked) unlockA();
       $('c3').classList.add('pop');
       setTimeout(() => $('c3').scrollIntoView({ behavior:'smooth', block:'center' }), 150);
     }
@@ -372,6 +397,7 @@ function setRecBtn(btn, on, label) { btn.classList.toggle('on', on); btn.lastEle
 
 function toggleRec(target) {
   const btn = $('rec' + target), st = $('st' + target), slot = target === 'A' ? 1 : 2;
+  if (target === 'A' && locked) { shake(); return; }
   if (!stream) { fbTarget = target; $('fbInput').click(); return; }
   if (recorder && recorder.state === 'recording') { if (recTarget === target) recorder.stop(); return; }
   stopPlayback();
@@ -400,9 +426,40 @@ function toggleRec(target) {
 }
 
 function refresh() {
-  $('playA').disabled = !buf.A;
-  $('c2').classList.toggle('off', !buf.A);
+  $('playA').disabled = !buf.A || locked;
+  $('recA').disabled = locked;
+  $('lockA').classList.toggle('hide', !buf.A || locked || !!buf.B);
+  $('c1').classList.toggle('locked', locked);
+  $('c2').classList.toggle('off', !(buf.A && (locked || buf.B)));
   $('c3').classList.toggle('off', !buf.B);
+}
+
+/* ---------- Candado ---------- */
+function shake() {
+  const c = $('c1'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+  if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+}
+$('lockOv').onclick = shake;
+$('lockA').onclick = () => {
+  if (!buf.A || (recorder && recorder.state === 'recording')) return;
+  stopPlayback();
+  locked = true;
+  $('stA').textContent = '';
+  refresh();
+  if (navigator.vibrate) navigator.vibrate(40);
+  $('c2').classList.add('pop');
+  setTimeout(() => $('c2').scrollIntoView({ behavior:'smooth', block:'start' }), 200);
+};
+function unlockA() {
+  locked = false;
+  const c = $('c1'), pad = $('bigPad');
+  c.classList.add('unlocking');
+  pad.classList.add('open');
+  $('lockOv').querySelector('strong').textContent = 'Desbloqueado';
+  setTimeout(() => {
+    c.classList.remove('unlocking'); pad.classList.remove('open');
+    $('lockOv').querySelector('strong').textContent = 'Original bloqueado';
+  }, 1200);
 }
 
 /* ---------- Botones ---------- */
@@ -428,6 +485,7 @@ $('reset').onclick = () => {
   stopPlayback();
   if (recorder && recorder.state === 'recording') recorder.stop();
   for (const k in buf) buf[k] = null;
+  locked = false;
   setRecBtn($('recA'), false, 'Grabar');
   setRecBtn($('recB'), false, 'Grabar imitación');
   $('stA').textContent = $('stB').textContent = '';
@@ -437,7 +495,7 @@ $('reset').onclick = () => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
-document.querySelectorAll('.card').forEach(c => c.addEventListener('animationend', () => c.classList.remove('pop')));
+document.querySelectorAll('.card').forEach(c => c.addEventListener('animationend', e => { if (e.target === c) c.classList.remove('pop', 'shake'); }));
 drawAll();
 
 if (canRecord && navigator.permissions && navigator.permissions.query) {
